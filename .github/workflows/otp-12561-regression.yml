@@ -30,8 +30,9 @@ jobs:
           git rev-parse HEAD
           test -c /dev/full
           sudo apt-get update
-          sudo apt-get install -y build-essential libncurses-dev libssl-dev
-          ./configure --without-javac --without-wx --without-odbc
+          sudo apt-get install -y build-essential libncurses-dev libssl-dev libwxgtk3.2-dev libgl1-mesa-dev libglu1-mesa-dev
+          wx-config --version
+          ./configure --without-javac --without-odbc
           make -j2
       - name: Run regression
         run: |

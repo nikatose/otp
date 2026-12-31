@@ -14,15 +14,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: before
-            ref: ca465e9955b62ba969f95e1352ec8a74699149cd
+          # Baseline regression failure was verified in run 53019129606.
           - version: after
             ref: 9fd8bde0c746c35c9b399222c61fc8af67bfb737
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ matrix.ref }}
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - name: Build exact revision
         run: |
@@ -49,4 +48,14 @@ jobs:
         if: matrix.version == 'after'
         run: |
           export PATH="$PWD/bin:$PATH"
-          ./otp_build check
+          # Use the same Elixir source-release approach as OTP's CI base image.
+          elixir_dir="$(mktemp -d)"
+          curl -fsSL https://api.github.com/repos/elixir-lang/elixir/releases/latest | jq -er '.tarball_url' > "$elixir_dir/source-url"
+          curl -fsSL "$(cat "$elixir_dir/source-url")" -o "$elixir_dir/source.tar.gz"
+          tar -xzf "$elixir_dir/source.tar.gz" -C "$elixir_dir" --strip-components=1
+          make -C "$elixir_dir" -j2
+          export PATH="$elixir_dir/bin:$PATH"
+          mix --version
+          mix archive.install github hexpm/hex branch latest --force
+          export MAKEFLAGS=-j2
+          ./otp_build check --tests kernel

@@ -1,0 +1,51 @@
+name: OTP 12561 regression validation
+on:
+  push:
+    branches: [ci/stderr-encoding-12561]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    name: ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: before
+            ref: ca465e9955b62ba969f95e1352ec8a74699149cd
+          - version: after
+            ref: 9fd8bde0c746c35c9b399222c61fc8af67bfb737
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Build exact revision
+        run: |
+          set -e
+          git rev-parse HEAD
+          test -c /dev/full
+          sudo apt-get update
+          sudo apt-get install -y build-essential libncurses-dev libssl-dev
+          ./configure --without-javac --without-wx --without-odbc
+          make -j2
+      - name: Run regression
+        run: |
+          export ERL_TOP="$PWD"
+          export PATH="$ERL_TOP/bin:$PATH"
+          make kernel_test ARGS="-suite standard_error_SUITE -case encoding_after_stderr_failure"
+      - name: Run standard_error suite
+        if: matrix.version == 'after'
+        run: |
+          export ERL_TOP="$PWD"
+          export PATH="$ERL_TOP/bin:$PATH"
+          make kernel_test ARGS="-suite standard_error_SUITE"
+      - name: Check source
+        if: matrix.version == 'after'
+        run: |
+          export PATH="$PWD/bin:$PATH"
+          ./otp_build check

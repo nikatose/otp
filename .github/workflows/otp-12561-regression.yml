@@ -57,5 +57,8 @@ jobs:
           export PATH="$elixir_dir/bin:$PATH"
           mix --version
           mix archive.install github hexpm/hex branch latest --force
+          # The official documentation workflow installs this pinned, checksum-verified tool.
+          ./otp_build download_ex_doc
+          ex_doc --version
           export MAKEFLAGS=-j2
           ./otp_build check --tests kernel
